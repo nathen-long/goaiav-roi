@@ -195,7 +195,14 @@ function calc(){
   add('　<b>月实收</b>', '<b>'+cny(netRev)+'</b>');
   add('　员工提成 '+(staffPct*100)+'%（月实收）', '−'+cny(staffBonus));
   add('　投流花费 / 投流净贡献', cny(adb)+' / '+(adProfit>=0?'+':'')+cny(adProfit));
-  add('<b>月净利</b>', '<b class="'+(profit>0?'':'warn')+'">'+cny(profit)+'</b>');
+  add('<b>月净利（= 分润基数，已扣通道+月均成本+投流+提成）</b>', '<b class="'+(profit>0?'':'warn')+'">'+cny(profit)+'</b>');
+  if(invShare!==null){
+    add('　资方分红 '+((invShare*100).toFixed(0))+'%（月净利×占股）', cny(profit*invShare));
+    add('　我方留存 '+((100-invShare*100).toFixed(0))+'%', cny(profit*(1-invShare)));
+    add('　资方回本（'+cny(invest)+' ÷ 月分红）', (profit*invShare)>0? (invest/(profit*invShare)).toFixed(1)+' 个月':'—');
+  } else {
+    add('　资方分红', '占股% 待填（基数 = 上面月净利）');
+  }
   add('启动期 '+startup.toFixed(2)+' 月（网站开发 '+devm+' 月 + 养号 '+warmd+' 天）', '烧钱 '+cny(startupCost));
   add('<b>总投入（一次性+启动期烧钱）</b>', '<b>'+cny(totalInvest)+'</b>');
   add('回本（含启动期 '+startup.toFixed(2)+' 月）', profit>0? paybackAll.toFixed(2)+' 个月':'—');
@@ -227,8 +234,9 @@ function calc(){
    <b>口径与公式（自建站：充值 100% 归我们，无平台分成）</b><br>
    · 月总充值 GMV = 在营号数 × 单号月 GMV + 投流带来的充值<br>
    · 月实收 = 充值 GMV ×（1 − 支付通道费率）　→ 当前实收率 = ${((1-c)*100).toFixed(0)}%（GMV 的）<br>
-   · 月成本 = IP + 电脑折旧 + 房租 + 水电网 + DeepSeek + 投流<br>
+   · 月成本 = IP + 电脑折旧 + 房租 + 水电网 + DeepSeek + 员工 ${staffN}×${staffCostEach} + 员工提成 + 投流<br>
    · 月净利 = 月实收 − 月成本　｜　回本 = 启动期 + 总投入 ÷ 月净利<br>
+   · 资方分润 = 月净利 × 资方占股%（先扣完支付通道 20% 和全部月均成本再分，不是按充值总额分）<br>
    · 启动期 = 网站开发 ${devm} 月 + 养号打标签 ${warmd} 天（= ${startup.toFixed(2)} 月，默认串行相加；若可并行则取 max，改输入即可）；启动期 0 收入，仍烧 IP+房租水电+AI = ${cny(startupCost)}<br>
    · 总投入 = 一次性启动（买号+电脑）÷ 启动期烧钱<br>
    <br><b class="warn">投流红线：</b> 当前口径 = ${modeTxt}；ROI = ${adr}；投流<b>保本 ROI 需 ≥ ${breakevenROI.toFixed(2)}</b>。
@@ -238,7 +246,7 @@ function calc(){
    1) 支付通道 20% 按充值总额扣（本表默认）；如果还有汇率/提现费另加；<br>
    2) 自建站的「单号月充值」还只能用 goaiav 的 $97.14 当代理值，自己站跑起来后换成实测；<br>
    3) 电脑成本 ¥6000/台、36 个月折旧、50 环境/台 是示例值，请按实际改；<br>
-   4) 未计入：人工资、AdsPower 订阅、素材采购、封号补号、退款/拒付、税。
+   4) 未计入：AdsPower 订阅、素材采购、封号补号、退款/拒付、税（员工工资/提成已计入）。
   `;
 }
 
