@@ -61,6 +61,7 @@
     <label>网站开发期 <input id="devm" value="1"><span class="u">月</span></label>
     <label>网站开发成本 <input id="devcost" value="200000"><span class="u">¥ 一次性</span></label>
     <label>养号打标签 <input id="warmd" value="7"><span class="u">天</span></label>
+    <label>成本摊销 <input id="amortm" value="12"><span class="u">月</span></label>
   </div>
 
   <div class="box">
@@ -131,7 +132,7 @@ function calc(){
   const invest=n('invest');
   const shareStr=($('invshare').value||'').trim();
   const invShare = shareStr===''? null : parseFloat(shareStr)/100;
-  const devm=n('devm',1), warmd=n('warmd',7), devCost=n('devcost',200000);
+  const devm=n('devm',1), warmd=n('warmd',7), devCost=n('devcost',200000), amortM=Math.max(1,n('amortm',12));
   const startup = devm + warmd/30;      // 启动期（月）：网站开发 + 养号打标签
 
   const opened = s>0 ? A/s : 0;
@@ -161,6 +162,8 @@ function calc(){
   const firstYear = profit*(12-startup) - totalInvest;
   const firstYearROI = totalInvest>0 ? firstYear/totalInvest : 0;
   const breakevenROI = adMode==='net' ? 1 : 1/(p*(1-c));
+  const amort = totalInvest/amortM;      // 一次性 + 启动期 按摊销月数摊到每月
+  const profitA = profit - amort;        // 可分配月净利（分红基数）
 
   function kpi(label,val,cls){return `<div class="kpi ${cls||''}"><span>${label}</span><b>${val}</b></div>`;}
   let k = '';
@@ -168,6 +171,7 @@ function calc(){
   k += kpi('月实收（充值−通道）', cny(netRev), netRev>=0?'':'bad');
   k += kpi('月成本（含提成）', cny(costBase+adb+staffBonus));
   k += kpi('月净利', cny(profit), profit>0?'good':'bad');
+  k += kpi('月净利（扣摊销 '+amortM+' 月）', cny(profitA), profitA>0?'good':'bad');
   k += kpi('一次性启动（买号+电脑）', cny(oneTime));
   k += kpi('电脑台数', pcCount+' 台');
   k += kpi('IP 数', Math.ceil(A/ipn)+' 个');
@@ -180,10 +184,10 @@ function calc(){
   const gap = invest - totalInvest;
   k += kpi(gap<0 ? '资金缺口（投资额 < 总投入）' : '投资额余量', cny(Math.abs(gap)), gap<0?'bad':'good');
   if(invShare!==null){
-    const invMonth = profit*invShare;
+    const invMonth = profitA*invShare;
     k += kpi('资方月分红 ('+(invShare*100)+'%)', cny(invMonth), invMonth>0?'good':'bad');
-    k += kpi('资方 '+Math.round(invest/10000)+'万 回本', invMonth>0? (invest/invMonth).toFixed(1)+' 个月':'—');
-    k += kpi('我方月得 ('+(100-invShare*100).toFixed(0)+'%)', cny(profit*(1-invShare)));
+    k += kpi('资方 '+Math.round(invest/10000)+'万 回本', invMonth>0? (startup+invest/invMonth).toFixed(1)+' 个月':'—');
+    k += kpi('我方月得 ('+(100-invShare*100).toFixed(0)+'%)', cny(profitA*(1-invShare)));
   } else {
     k += kpi('资方占股', '待填', '');
   }
@@ -207,13 +211,15 @@ function calc(){
   add('　<b>月实收</b>', '<b>'+cny(netRev)+'</b>');
   add('　员工提成 '+(staffPct*100)+'%（月实收）', '−'+cny(staffBonus));
   add('　投流花费 / 投流净贡献', cny(adb)+' / '+(adProfit>=0?'+':'')+cny(adProfit));
-  add('<b>月净利（= 分润基数，已扣通道+月均成本+投流+提成）</b>', '<b class="'+(profit>0?'':'warn')+'">'+cny(profit)+'</b>');
+  add('<b>月净利（已扣通道+月均成本+投流+提成）</b>', '<b class="'+(profit>0?'':'warn')+'">'+cny(profit)+'</b>');
+  add('　减：摊销（一次性+启动期 '+cny(totalInvest)+' ÷ '+amortM+' 月）', '−'+cny(amort));
+  add('<b>可分配月净利（= 分红基数）</b>', '<b class="'+(profitA>0?'':'warn')+'">'+cny(profitA)+'</b>');
   if(invShare!==null){
-    add('　资方分红 '+((invShare*100).toFixed(0))+'%（月净利×占股）', cny(profit*invShare));
-    add('　我方留存 '+((100-invShare*100).toFixed(0))+'%', cny(profit*(1-invShare)));
-    add('　资方回本（'+cny(invest)+' ÷ 月分红）', (profit*invShare)>0? (invest/(profit*invShare)).toFixed(1)+' 个月':'—');
+    add('　资方分红 '+((invShare*100).toFixed(0))+'%（可分配净利×占股）', cny(profitA*invShare));
+    add('　我方留存 '+((100-invShare*100).toFixed(0))+'%', cny(profitA*(1-invShare)));
+    add('　资方回本（启动期 '+startup.toFixed(2)+' 月 + '+cny(invest)+' ÷ 月分红）', (profitA*invShare)>0? (startup+invest/(profitA*invShare)).toFixed(1)+' 个月':'—');
   } else {
-    add('　资方分红', '占股% 待填（基数 = 上面月净利）');
+    add('　资方分红', '占股% 待填（基数 = 上面可分配月净利）');
   }
   add('启动期 '+startup.toFixed(2)+' 月（网站开发 '+devm+' 月 + 养号 '+warmd+' 天）', '烧钱 '+cny(startupCost));
   add('　其中：网站开发', cny(devCost));
@@ -254,7 +260,8 @@ function calc(){
    · 月实收 = 充值 GMV ×（1 − 支付通道费率）　→ 当前实收率 = ${((1-c)*100).toFixed(0)}%（GMV 的）<br>
    · 月成本 = IP + 电脑折旧 + 房租 + 水电网 + DeepSeek + 员工 ${staffN}×${staffCostEach} + 员工提成 + 投流<br>
    · 月净利 = 月实收 − 月成本　｜　回本 = 启动期 + 总投入 ÷ 月净利<br>
-   · 资方分润 = 月净利 × 资方占股%（先扣完支付通道 20% 和全部月均成本再分，不是按充值总额分）<br>
+   · 可分配月净利（分红基数）= 月净利 −（一次性启动 + 启动期烧钱）÷ 摊销月数（默认 12 月）；存活率低→买号多、启动期长→烧钱多 → 摊销大 → 分红少<br>
+   · 资方分润 = 可分配月净利 × 资方占股%（先扣完通道 20%、全部月均成本、摊销 再分）<br>
    · 启动期 = 网站开发 ${devm} 月 + 养号打标签 ${warmd} 天（= ${startup.toFixed(2)} 月，默认串行相加；若可并行则取 max，改输入即可）；启动期 0 收入，烧钱 = 网站开发 ${cny(devCost)} + 期间固定成本 ${cny(costBase*startup)} = ${cny(startupCost)}<br>
    · 总投入 = 一次性启动（买号 + 电脑）＋ 启动期烧钱（含网站开发 ${cny(devCost)} + 期间固定成本 ${cny(costBase*startup)}）<br>
    <br><b class="warn">投流红线：</b> 当前口径 = ${modeTxt}；ROI = ${adr}；投流<b>保本 ROI 需 ≥ ${breakevenROI.toFixed(2)}</b>。
@@ -271,7 +278,7 @@ function calc(){
     staffN,staffCostEach,staffPct,staffBonus,staffMonth,adb,adr,adMode,adProfit,
     rent,util,ai,server,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
     oneTime,fixed,costBase,startup,devm,warmd,devCost,startupCost,totalInvest,profit,
-    paybackAll,firstYear,firstYearROI,breakevenROI,invest,invShare,warnAd,
+    paybackAll,firstYear,firstYearROI,breakevenROI,invest,invShare,warnAd,amortM,amort,profitA,
     sensHtml: st, stamp: new Date().toISOString().slice(0,16).replace('T',' ')};
 }
 
@@ -298,7 +305,7 @@ function finDocHtml(){
   var f=function(x){return cny(x);};
   var p2=function(x){return (x*100).toFixed(0)+'%';};
   var invTxt=(S.invShare===null)?'待定':p2(S.invShare);
-  var invMonth=(S.invShare===null)?null:S.profit*S.invShare;
+  var invMonth=(S.invShare===null)?null:S.profitA*S.invShare;
   var now=new Date();
   var ds=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   var sens=String(S.sensHtml||'').replace(/var\(--grn\)/g,'#15803d').replace(/var\(--red\)/g,'#b91c1c');
@@ -359,6 +366,8 @@ function finDocHtml(){
 <tr><td>　投流月预算</td><td class="r">−${f(S.adb)}</td></tr>
 <tr><td><b>月净利</b></td><td class="r"><b>${f(S.profit)}</b></td></tr>
 <tr><td>月净利率（对月实收）</td><td class="r">${S.netRev>0 ? (S.profit/S.netRev*100).toFixed(1)+'%' : '—'}</td></tr>
+<tr><td>　减：摊销（一次性+启动期 ${f(S.totalInvest)} ÷ ${S.amortM} 月）</td><td class="r">−${f(S.amort)}</td></tr>
+<tr><td><b>可分配月净利（= 分红基数）</b></td><td class="r"><b>${f(S.profitA)}</b></td></tr>
 </table>
 
 <h2>四、回本与回报</h2>
@@ -372,6 +381,9 @@ function finDocHtml(){
 <tr><td><b>回本周期（含启动期）</b></td><td class="r"><b>${isFinite(S.paybackAll) ? S.paybackAll.toFixed(2)+' 个月' : '—'}</b></td></tr>
 <tr><td>首年净利（扣启动期）</td><td class="r">${f(S.firstYear)}</td></tr>
 <tr><td>首年 ROI（对总投入）</td><td class="r">${p2(S.firstYearROI)}</td></tr>
+<tr><td>资方占股</td><td class="r">${invTxt}</td></tr>
+<tr><td>资方月分红（可分配月净利 × 占股）</td><td class="r">${invMonth===null ? '—' : f(invMonth)}</td></tr>
+<tr><td>资方回本（启动期 + 出资 ÷ 月分红）</td><td class="r">${(invMonth===null || invMonth<=0) ? '—' : (S.startup + S.invest/invMonth).toFixed(1)+' 个月'}</td></tr>
 </table>
 
 <h2>五、投流测算</h2>
