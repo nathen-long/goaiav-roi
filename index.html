@@ -75,7 +75,7 @@
     <h2>三、每月固定成本</h2>
     <label>房租 <input id="rent" value="5000"><span class="u">¥/月</span></label>
     <label>网费水电 <input id="util" value="1800"><span class="u">¥/月</span></label>
-    <label>服务器+运维 <input id="server" value="1200"><span class="u">$/月</span></label>
+    <label>服务器+运维 <input id="server" value="8640"><span class="u">¥/月</span></label>
     <label>DeepSeek <input id="ai" value="500"><span class="u">¥/月</span></label>
     <label>员工数 <input id="staff" value="5"><span class="u">人</span></label>
     <label>每人月成本 <input id="staffcost" value="2000"><span class="u">¥/月 吃住+保底</span></label>
@@ -123,7 +123,7 @@ function calc(){
   const fx=n('fx',7.2), A=n('alive'), s=n('surv',30)/100, g=n('gmv'), p=1, c=n('chan',20)/100;   // 自有站：无平台分成（p=1），只扣支付通道
   const accp=n('accprice',10), ipp=n('ipprice',5.4), ipn=Math.max(1,n('ippers',2));
   const pcp=n('pcprice'), pcn=Math.max(1,n('pcper',50)), pclife=Math.max(1,n('pclife',36));
-  const rent=n('rent'), util=n('util'), ai=n('ai'), serverUsd=n('server',1200), server=serverUsd*fx;
+  const rent=n('rent'), util=n('util'), ai=n('ai'), server=n('server',8640);
   const staffN=n('staff',5), staffCostEach=n('staffcost',2000), staffPct=n('staffpct',10)/100;
   const staffMonth = staffN*staffCostEach;
   const adb=n('adbudget'), adr=n('adroi',1.5);
@@ -198,7 +198,7 @@ function calc(){
   add('IP 月费（'+Math.ceil(A/ipn)+' × $'+ipp+'）', cny(ipCost)+' /月');
   add('员工 '+staffN+' 人 × '+cny(staffCostEach)+'（吃住+保底）', cny(staffMonth)+' /月');
   add('房租+水电网+DeepSeek', cny(fixed-staffMonth-server)+' /月');
-  add('服务器+运维（$'+serverUsd+'/月 × '+fx+'）', cny(server)+' /月');
+  add('服务器+运维', cny(server)+' /月');
   add('<b>月成本合计（未含提成）</b>', '<b>'+cny(costBase+adb)+'</b>');
   add('　月总充值 GMV（自然 '+cny(gmvNat)+' + 投流 '+cny(adGmv)+'）', cny(gmv));
   add('　充值收入', cny(shareRev));
@@ -266,7 +266,7 @@ function calc(){
 
   window.SNAP = {A,opened,s,g,fx,c,p,gmvNat,adGmv,gmv,shareRev,chanFee,netRev,
     staffN,staffCostEach,staffPct,staffBonus,staffMonth,adb,adr,adMode,adProfit,
-    rent,util,ai,server,serverUsd,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
+    rent,util,ai,server,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
     oneTime,fixed,costBase,startup,devm,warmd,devCost,startupCost,totalInvest,profit,
     paybackAll,firstYear,firstYearROI,breakevenROI,invest,invShare,warnAd,
     sensHtml: st, stamp: new Date().toISOString().slice(0,16).replace('T',' ')};
@@ -331,7 +331,7 @@ function finDocHtml(){
 <tr><td>IP 单价 / 每个 IP 挂账号数</td><td class="r">$${S.ipp} / 月 ｜ ${S.ipn} 个</td></tr>
 <tr><td>电脑单价 / 每台环境数 / 折旧</td><td class="r">¥${S.pcp} / ${S.pcn} 个 / ${S.pclife} 月</td></tr>
 <tr><td>房租 / 网费水电</td><td class="r">${f(S.rent)} / ${f(S.util)} 每月</td></tr>
-<tr><td>服务器+运维</td><td class="r">$${S.serverUsd}/月（≈${f(S.server)}）</td></tr>
+<tr><td>服务器+运维</td><td class="r">${f(S.server)}/月</td></tr>
 <tr><td>DeepSeek</td><td class="r">${f(S.ai)}/月</td></tr>
 <tr><td>员工 / 每人月成本 / 提成</td><td class="r">${S.staffN} 人 / ¥${S.staffCostEach}/月 / ${p2(S.staffPct)}（按月实收）</td></tr>
 <tr><td>网站开发期 / 网站开发成本 / 养号天数</td><td class="r">${S.devm} 月 / ${f(S.devCost)} / ${S.warmd} 天</td></tr>
@@ -349,7 +349,7 @@ function finDocHtml(){
 <tr><td>　电脑折旧（${S.pcCount} 台 ÷ ${S.pclife} 月）</td><td class="r">−${f(S.pcDep)}</td></tr>
 <tr><td>　房租</td><td class="r">−${f(S.rent)}</td></tr>
 <tr><td>　水电网</td><td class="r">−${f(S.util)}</td></tr>
-<tr><td>　服务器+运维（$${S.serverUsd}/月）</td><td class="r">−${f(S.server)}</td></tr>
+<tr><td>　服务器+运维</td><td class="r">−${f(S.server)}</td></tr>
 <tr><td>　DeepSeek（AI 内容与发帖）</td><td class="r">−${f(S.ai)}</td></tr>
 <tr><td>　员工 ${S.staffN} 人 × ¥${S.staffCostEach}（吃住+保底）</td><td class="r">−${f(S.staffMonth)}</td></tr>
 <tr><td>　员工提成 ${p2(S.staffPct)}（按月实收）</td><td class="r">−${f(S.staffBonus)}</td></tr>
