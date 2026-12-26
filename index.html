@@ -92,7 +92,7 @@
     <label>IP 共用 <input id="ippers" value="2"><span class="u">号/IP</span></label>
     <label>汇率 <input id="fx" value="7.2"><span class="u">¥/$</span></label>
     <label>投流月预算 <input id="adbudget" value="0"><span class="u">¥/月</span></label>
-    <label>投流 ROI <input id="adroi" value="1.5"><span class="u">投1→X</span></label>
+    <label>投流 ROI <input id="adroi" value="2.5"><span class="u">投1→X</span></label>
     <label style="display:block">投流 ROI 口径
       <select id="admode" style="width:100%;margin-top:4px"><option value="gmv">A：投1元 → 充值 GMV X元（通道费前）</option><option value="net">B：投1元 → 到手 X元（已扣通道）</option></select>
     </label>
@@ -126,7 +126,7 @@ function calc(){
   const rent=n('rent'), util=n('util'), ai=n('ai'), server=n('server',8640);
   const staffN=n('staff',5), staffCostEach=n('staffcost',2000), staffPct=n('staffpct',10)/100;
   const staffMonth = staffN*staffCostEach;
-  const adb=n('adbudget'), adr=n('adroi',1.5);
+  const adb=n('adbudget'), adr=n('adroi',2.5);
   const adMode = ($('admode')||{value:'gmv'}).value || 'gmv';
   const invest=n('invest');
   const shareStr=($('invshare').value||'').trim();
@@ -259,7 +259,7 @@ function calc(){
    · 总投入 = 一次性启动（买号 + 电脑）＋ 启动期烧钱（含网站开发 ${cny(devCost)} + 期间固定成本 ${cny(costBase*startup)}）<br>
    <br><b class="warn">投流红线：</b> 当前口径 = ${modeTxt}；ROI = ${adr}；投流<b>保本 ROI 需 ≥ ${breakevenROI.toFixed(2)}</b>。
    ${adb>0? (warnAd? '<b class="warn">按此口径投流是亏的：投 1 元只回收 '+(adr/breakevenROI).toFixed(2)+' 元</b>' : '按此口径投流盈利：投 1 元回收 '+(adr/breakevenROI).toFixed(2)+' 元') : '（未设投流预算）'}<br>
-   ${adMode==='gmv' ? '1:1.5 举例：投 1 元 → 充值 1.5 元 → 扣通道 20% → 到手 1.2 元（净赚 0.2 元，+20%）。保本只要 ROI ≥ '+breakevenROI.toFixed(2)+'。<br>' : ''}
+   ${adMode==='gmv' ? '举例：投 1 元 → 充值 '+adr+' 元 → 扣通道 '+(c*100)+'% → 到手 '+(adr*(1-c)).toFixed(2)+' 元（净 '+(adr*(1-c)-1).toFixed(2)+' 元）。保本只要 ROI ≥ '+breakevenROI.toFixed(2)+'。<br>' : ''}
    <br><b>待确认（头寸）</b><br>
    1) 支付通道 20% 按充值总额扣（本表默认）；如果还有汇率/提现费另加；<br>
    2) 自建站的「单号月充值」还只能用 goaiav 的 $97.14 当代理值，自己站跑起来后换成实测；<br>
