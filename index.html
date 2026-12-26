@@ -47,7 +47,7 @@
 <div id="ctrl">
   <button type="button" onclick="fsStep(-0.05)">A−</button><span id="fsv">100%</span><button type="button" onclick="fsStep(0.05)">A+</button>
   <button type="button" id="tbtn" onclick="toggleTheme()">🌙 夜间</button>
-  <button type="button" onclick="makeDoc()" style="border-color:var(--acc);color:var(--acc);font-weight:600">📄 融资文档</button>
+  <button type="button" onclick="makeDoc()" style="border-color:var(--acc);color:var(--acc);font-weight:600">📄 测算文档</button>
 </div>
 <div class="wrap">
 <h1>Musegirl X 矩阵+投流 · 投资回报测算面板</h1>
@@ -59,6 +59,7 @@
     <label>投资额 <input id="invest" value="500000"><span class="u">¥</span></label>
     <label>资方占股 <input id="invshare" class="blank" placeholder="待定"><span class="u">%</span></label>
     <label>网站开发期 <input id="devm" value="1"><span class="u">月</span></label>
+    <label>网站开发成本 <input id="devcost" value="200000"><span class="u">¥ 一次性</span></label>
     <label>养号打标签 <input id="warmd" value="7"><span class="u">天</span></label>
   </div>
 
@@ -74,6 +75,7 @@
     <h2>三、每月固定成本</h2>
     <label>房租 <input id="rent" value="5000"><span class="u">¥/月</span></label>
     <label>网费水电 <input id="util" value="1800"><span class="u">¥/月</span></label>
+    <label>服务器+运维 <input id="server" value="1200"><span class="u">$/月</span></label>
     <label>DeepSeek <input id="ai" value="500"><span class="u">¥/月</span></label>
     <label>员工数 <input id="staff" value="5"><span class="u">人</span></label>
     <label>每人月成本 <input id="staffcost" value="2000"><span class="u">¥/月 吃住+保底</span></label>
@@ -121,7 +123,7 @@ function calc(){
   const fx=n('fx',7.2), A=n('alive'), s=n('surv',30)/100, g=n('gmv'), p=1, c=n('chan',20)/100;   // 自有站：无平台分成（p=1），只扣支付通道
   const accp=n('accprice',10), ipp=n('ipprice',5.4), ipn=Math.max(1,n('ippers',2));
   const pcp=n('pcprice'), pcn=Math.max(1,n('pcper',50)), pclife=Math.max(1,n('pclife',36));
-  const rent=n('rent'), util=n('util'), ai=n('ai');
+  const rent=n('rent'), util=n('util'), ai=n('ai'), serverUsd=n('server',1200), server=serverUsd*fx;
   const staffN=n('staff',5), staffCostEach=n('staffcost',2000), staffPct=n('staffpct',10)/100;
   const staffMonth = staffN*staffCostEach;
   const adb=n('adbudget'), adr=n('adroi',1.5);
@@ -129,17 +131,17 @@ function calc(){
   const invest=n('invest');
   const shareStr=($('invshare').value||'').trim();
   const invShare = shareStr===''? null : parseFloat(shareStr)/100;
-  const devm=n('devm',1), warmd=n('warmd',7);
+  const devm=n('devm',1), warmd=n('warmd',7), devCost=n('devcost',200000);
   const startup = devm + warmd/30;      // 启动期（月）：网站开发 + 养号打标签
 
   const opened = s>0 ? A/s : 0;
   const buyAcc = opened*accp*fx;
   const pcCount = Math.ceil(A/pcn);
   const pcCost = pcCount*pcp;
-  const oneTime = buyAcc + pcCost;
+  const oneTime = buyAcc + pcCost + devCost;
   const ipCost = A/ipn*ipp*fx;
   const pcDep = pcCost/pclife;
-  const fixed = rent+util+ai+staffMonth;
+  const fixed = rent+util+ai+server+staffMonth;
   const costBase = ipCost+pcDep+fixed;
   const startupCost = costBase*startup;     // 启动期烧钱（0 收入期的 IP+折旧+房租+水电+AI）
   const totalInvest = oneTime + startupCost;
@@ -166,7 +168,7 @@ function calc(){
   k += kpi('月实收（充值−通道）', cny(netRev), netRev>=0?'':'bad');
   k += kpi('月成本（含提成）', cny(costBase+adb+staffBonus));
   k += kpi('月净利', cny(profit), profit>0?'good':'bad');
-  k += kpi('一次性启动（买号+电脑）', cny(oneTime));
+  k += kpi('一次性启动（买号+电脑+开发）', cny(oneTime));
   k += kpi('电脑台数', pcCount+' 台');
   k += kpi('IP 数', Math.ceil(A/ipn)+' 个');
   k += kpi('启动期（开发+养号）', startup.toFixed(2)+' 月');
@@ -189,12 +191,14 @@ function calc(){
   const add=(k,v,cls)=>{rows+=`<tr><td>${k}</td><td class="${cls||''}">${v}</td></tr>`;};
   add('开户数（在营÷存活率）', Math.ceil(opened)+' 个');
   add('买号一次性（$'+(accp)+'×'+Math.ceil(opened)+'）', cny(buyAcc));
+  add('网站开发（一次性，'+devm+' 个月）', cny(devCost));
   add('电脑台数（'+A+' 在营号 ÷ '+pcn+' 环境/台）', pcCount+' 台（¥'+pcp.toLocaleString('zh-CN')+'/台）');
   add('电脑（'+pcCount+' 台 × '+cny(pcp)+'，÷'+pclife+'月折旧）', cny(pcCost)+' / 月摊 '+cny(pcDep));
   add('IP 数（'+A+' 在营号 ÷ '+ipn+' 号/IP）', Math.ceil(A/ipn)+' 个（$'+ipp+'/月 每个）');
   add('IP 月费（'+Math.ceil(A/ipn)+' × $'+ipp+'）', cny(ipCost)+' /月');
   add('员工 '+staffN+' 人 × '+cny(staffCostEach)+'（吃住+保底）', cny(staffMonth)+' /月');
-  add('房租+水电网+DeepSeek', cny(fixed-staffMonth)+' /月');
+  add('房租+水电网+DeepSeek', cny(fixed-staffMonth-server)+' /月');
+  add('服务器+运维（$'+serverUsd+'/月 × '+fx+'）', cny(server)+' /月');
   add('<b>月成本合计（未含提成）</b>', '<b>'+cny(costBase+adb)+'</b>');
   add('　月总充值 GMV（自然 '+cny(gmvNat)+' + 投流 '+cny(adGmv)+'）', cny(gmv));
   add('　充值收入', cny(shareRev));
@@ -249,7 +253,7 @@ function calc(){
    · 月净利 = 月实收 − 月成本　｜　回本 = 启动期 + 总投入 ÷ 月净利<br>
    · 资方分润 = 月净利 × 资方占股%（先扣完支付通道 20% 和全部月均成本再分，不是按充值总额分）<br>
    · 启动期 = 网站开发 ${devm} 月 + 养号打标签 ${warmd} 天（= ${startup.toFixed(2)} 月，默认串行相加；若可并行则取 max，改输入即可）；启动期 0 收入，仍烧 IP+房租水电+AI = ${cny(startupCost)}<br>
-   · 总投入 = 一次性启动（买号+电脑）÷ 启动期烧钱<br>
+   · 总投入 = 一次性启动（买号 + 电脑 + 网站开发 ${cny(devCost)}）＋ 启动期烧钱<br>
    <br><b class="warn">投流红线：</b> 当前口径 = ${modeTxt}；ROI = ${adr}；投流<b>保本 ROI 需 ≥ ${breakevenROI.toFixed(2)}</b>。
    ${adb>0? (warnAd? '<b class="warn">按此口径投流是亏的：投 1 元只回收 '+(adr/breakevenROI).toFixed(2)+' 元</b>' : '按此口径投流盈利：投 1 元回收 '+(adr/breakevenROI).toFixed(2)+' 元') : '（未设投流预算）'}<br>
    ${adMode==='gmv' ? '1:1.5 举例：投 1 元 → 充值 1.5 元 → 扣通道 20% → 到手 1.2 元（净赚 0.2 元，+20%）。保本只要 ROI ≥ '+breakevenROI.toFixed(2)+'。<br>' : ''}
@@ -262,8 +266,8 @@ function calc(){
 
   window.SNAP = {A,opened,s,g,fx,c,p,gmvNat,adGmv,gmv,shareRev,chanFee,netRev,
     staffN,staffCostEach,staffPct,staffBonus,staffMonth,adb,adr,adMode,adProfit,
-    rent,util,ai,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
-    oneTime,fixed,costBase,startup,devm,warmd,startupCost,totalInvest,profit,
+    rent,util,ai,server,serverUsd,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
+    oneTime,fixed,costBase,startup,devm,warmd,devCost,startupCost,totalInvest,profit,
     paybackAll,firstYear,firstYearROI,breakevenROI,invest,invShare,warnAd,
     sensHtml: st, stamp: new Date().toISOString().slice(0,16).replace('T',' ')};
 }
@@ -301,9 +305,9 @@ function finDocHtml(){
   var adTxt=(S.adb>0) ? (S.warnAd ? '按当前口径投流亏损，需 ROI ≥ '+S.breakevenROI.toFixed(2) : '按当前口径投流盈利，净贡献 '+f(S.adProfit)) : '本期未设投流预算';
   var css='\n  *{box-sizing:border-box}\n  body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#1b2230;background:#fff;margin:0;padding:24px 32px;line-height:1.65;font-size:13px}\n  .tb{position:sticky;top:0;background:#eef2ff;padding:8px 10px;border-bottom:1px solid #ddd;display:flex;gap:8px;align-items:center;margin:-24px -32px 18px}\n  .tb button{border:1px solid #7c3aed;background:#fff;color:#7c3aed;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-weight:600}\n  .tb span{color:#666;font-size:12px}\n  .kicker{color:#7c3aed;font-weight:700;letter-spacing:2px;font-size:12px}\n  h1{font-size:24px;margin:6px 0 4px}\n  .sub{color:#666;font-size:12px;margin-bottom:16px}\n  h2{font-size:16px;margin:22px 0 8px;border-left:4px solid #7c3aed;padding-left:8px}\n  table{width:100%;border-collapse:collapse;margin:8px 0 4px}\n  td,th{border:1px solid #cbd5e1;padding:5px 8px;font-size:12.5px}\n  th{background:#f1f5f9;text-align:left}\n  td.r{text-align:right;font-variant-numeric:tabular-nums}\n  .mut{color:#64748b}\n  ul{margin:4px 0 4px 18px;padding:0}\n  li{margin:2px 0}\n  .tagline{margin-top:22px;color:#94a3b8;font-size:11px}\n  @media print{body{padding:0} .tb{display:none} h2{page-break-after:avoid} table{page-break-inside:avoid}}';
   var body=`
-<div class="kicker">融资说明 · 内部资料</div>
-<h1>Musegirl X 矩阵 + 投流 项目</h1>
-<div class="sub">AI 内容自建站 + X 账号矩阵引流 · 投资回报测算与融资方案 ｜ 数据日期 <b>${ds}</b></div>
+<div class="kicker">投资回报测算文档</div>
+<h1>Musegirl X 矩阵 + 投流 投资回报测算</h1>
+<div class="sub">自建站（充值 100% 归项目，扣支付通道 ${p2(S.c)}） + X 账号矩阵 + 付费投流 ｜ 数据日期 <b>${ds}</b></div>
 
 <h2>一、项目概述</h2>
 <table>
@@ -315,15 +319,24 @@ function finDocHtml(){
 <tr><td>月充值规模</td><td><b>${f(S.gmv)}</b>（自然流量 ${f(S.gmvNat)} + 投流 ${f(S.adGmv)}）</td></tr>
 </table>
 
-<h2>二、融资需求与资金用途</h2>
+<h2>二、测算参数（当前输入，可改）</h2>
 <table>
-<tr><th>项目</th><th style="text-align:right">金额</th></tr>
-<tr><td>融资金额</td><td class="r"><b>${f(S.invest)}</b></td></tr>
-<tr><td>一次性启动：账号采购 ${Math.ceil(S.opened)} 个 × $${S.accp}</td><td class="r">${f(S.buyAcc)}</td></tr>
-<tr><td>一次性启动：电脑 ${S.pcCount} 台 × ¥${S.pcp}（每台 ${S.pcn} 个环境）</td><td class="r">${f(S.pcCost)}</td></tr>
-<tr><td>启动期烧钱 ${S.startup.toFixed(2)} 月（网站开发 ${S.devm} 月 + 养号打标 ${S.warmd} 天）</td><td class="r">${f(S.startupCost)}</td></tr>
-<tr><td><b>总投入（一次性 + 启动期）</b></td><td class="r"><b>${f(S.totalInvest)}</b></td></tr>
-<tr><td>扣除后剩余流动资金</td><td class="r">${f(S.invest - S.totalInvest)}</td></tr>
+<tr><th>参数</th><th style="text-align:right">值</th></tr>
+<tr><td>投资额</td><td class="r">${f(S.invest)}</td></tr>
+<tr><td>在营账号数 / 存活率 / 累计开户</td><td class="r">${S.A} 个 / ${p2(S.s)} / ${Math.ceil(S.opened)} 个</td></tr>
+<tr><td>单号月充值</td><td class="r">$${S.g}</td></tr>
+<tr><td>汇率</td><td class="r">${S.fx} ¥/$</td></tr>
+<tr><td>支付通道费率</td><td class="r">${p2(S.c)}（按充值总额扣）</td></tr>
+<tr><td>账号单价</td><td class="r">$${S.accp} / 个（一次性）</td></tr>
+<tr><td>IP 单价 / 每个 IP 挂账号数</td><td class="r">$${S.ipp} / 月 ｜ ${S.ipn} 个</td></tr>
+<tr><td>电脑单价 / 每台环境数 / 折旧</td><td class="r">¥${S.pcp} / ${S.pcn} 个 / ${S.pclife} 月</td></tr>
+<tr><td>房租 / 网费水电</td><td class="r">${f(S.rent)} / ${f(S.util)} 每月</td></tr>
+<tr><td>服务器+运维</td><td class="r">$${S.serverUsd}/月（≈${f(S.server)}）</td></tr>
+<tr><td>DeepSeek</td><td class="r">${f(S.ai)}/月</td></tr>
+<tr><td>员工 / 每人月成本 / 提成</td><td class="r">${S.staffN} 人 / ¥${S.staffCostEach}/月 / ${p2(S.staffPct)}（按月实收）</td></tr>
+<tr><td>网站开发期 / 网站开发成本 / 养号天数</td><td class="r">${S.devm} 月 / ${f(S.devCost)} / ${S.warmd} 天</td></tr>
+<tr><td>投流月预算 / 投流 ROI / 口径</td><td class="r">${f(S.adb)} / ${S.adr} / ${modeTxt}</td></tr>
+<tr><td>资方占股</td><td class="r">${invTxt}${invMonth===null?'':'（月分红 '+f(invMonth)+'）'}</td></tr>
 </table>
 
 <h2>三、月度经营模型（稳态）</h2>
@@ -336,6 +349,7 @@ function finDocHtml(){
 <tr><td>　电脑折旧（${S.pcCount} 台 ÷ ${S.pclife} 月）</td><td class="r">−${f(S.pcDep)}</td></tr>
 <tr><td>　房租</td><td class="r">−${f(S.rent)}</td></tr>
 <tr><td>　水电网</td><td class="r">−${f(S.util)}</td></tr>
+<tr><td>　服务器+运维（$${S.serverUsd}/月）</td><td class="r">−${f(S.server)}</td></tr>
 <tr><td>　DeepSeek（AI 内容与发帖）</td><td class="r">−${f(S.ai)}</td></tr>
 <tr><td>　员工 ${S.staffN} 人 × ¥${S.staffCostEach}（吃住+保底）</td><td class="r">−${f(S.staffMonth)}</td></tr>
 <tr><td>　员工提成 ${p2(S.staffPct)}（按月实收）</td><td class="r">−${f(S.staffBonus)}</td></tr>
@@ -355,7 +369,7 @@ function finDocHtml(){
 <tr><td>首年 ROI（对总投入）</td><td class="r">${p2(S.firstYearROI)}</td></tr>
 </table>
 
-<h2>五、投流方案</h2>
+<h2>五、投流测算</h2>
 <table>
 <tr><td>月投流预算</td><td class="r">${f(S.adb)}</td></tr>
 <tr><td>投流 ROI</td><td class="r">${modeTxt}</td></tr>
@@ -368,17 +382,7 @@ function finDocHtml(){
 <table>${sens}</table>
 <div class="mut" style="font-size:11px">注：按固定开户数（= 在营 ÷ 存活率）测算，未含投流。</div>
 
-<h2>七、资方权益</h2>
-<table>
-<tr><td>融资金额</td><td class="r">${f(S.invest)}</td></tr>
-<tr><td>资方占股</td><td class="r">${invTxt}</td></tr>
-<tr><td>资方月分红（月净利 × 占股）</td><td class="r">${invMonth===null ? '待定' : f(invMonth)}</td></tr>
-<tr><td>我方月留存</td><td class="r">${invMonth===null ? '待定' : f(S.profit-invMonth)}</td></tr>
-<tr><td>资方回本（融资额 ÷ 月分红）</td><td class="r">${invMonth===null ? '待定' : (invMonth>0 ? (S.invest/invMonth).toFixed(1)+' 个月' : '—')}</td></tr>
-</table>
-<div class="mut" style="font-size:11px">分润基数 = 月净利（已扣支付通道、房租水电、员工工资与提成、DeepSeek、电脑折旧、IP、投流）。</div>
-
-<h2>八、关键假设与待确认</h2>
+<h2>七、口径与假设</h2>
 <ul>
 <li>支付通道费 ${p2(S.c)} 按充值总额扣；如有汇率 / 提现费另计。</li>
 <li>单号月充值 $${S.g} 暂按 goaiav 后台 30 天实测代理值，自有站上线后以实测替换。</li>
@@ -387,7 +391,7 @@ function finDocHtml(){
 <li>未计入：AdsPower 订阅、素材采购、封号补号、退款 / 拒付、税。</li>
 </ul>
 
-<h2>九、风险提示</h2>
+<h2>八、风险提示</h2>
 <ul>
 <li>账号存活率与平台风控存在不确定性；</li>
 <li>支付通道政策与费率可能变动；</li>
@@ -400,16 +404,16 @@ function finDocHtml(){
   var docScript='<script>'+
     'function dlWord(){'+
     'var cs=document.querySelector("style").outerHTML;'+
-    'var head=\'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Musegirl 融资说明</title>\'+cs+\'</head><body>\';'+
+    'var head=\'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Musegirl 投资回报测算</title>\'+cs+\'</head><body>\';'+
     'var html=head+document.getElementById("docbody").innerHTML+\'</body></html>\';'+
     'var blob=new Blob(["\\ufeff",html],{type:"application/msword"});'+
     'var a=document.createElement("a");a.href=URL.createObjectURL(blob);'+
-    'a.download="Musegirl_融资说明_"+new Date().toISOString().slice(0,10)+".doc";'+
+    'a.download="Musegirl_投资回报测算_"+new Date().toISOString().slice(0,10)+".doc";'+
     'document.body.appendChild(a);a.click();'+
     'setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);'+
     '}'+
     '<\/script>';
-  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Musegirl 融资说明</title><style>'+css+'</style></head><body>'+
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Musegirl 投资回报测算</title><style>'+css+'</style></head><body>'+
     '<div class="tb"><button onclick="dlWord()">⬇ 下载 Word (.doc)</button><button onclick="window.print()">🖨 打印 / 存为 PDF</button><span>存 PDF：打印对话框里选「另存为 PDF」；Word 可直接编辑后发投资人</span></div>'+
     '<div id="docbody">'+body+'</div>'+docScript+
     '</body></html>';
