@@ -47,6 +47,7 @@
 <div id="ctrl">
   <button type="button" onclick="fsStep(-0.05)">A−</button><span id="fsv">100%</span><button type="button" onclick="fsStep(0.05)">A+</button>
   <button type="button" id="tbtn" onclick="toggleTheme()">🌙 夜间</button>
+  <button type="button" onclick="makeDoc()" style="border-color:var(--acc);color:var(--acc);font-weight:600">📄 融资文档</button>
 </div>
 <div class="wrap">
 <h1>Musegirl X 矩阵+投流 · 投资回报测算面板</h1>
@@ -258,6 +259,13 @@ function calc(){
    3) 电脑成本 ¥6000/台、36 个月折旧、50 环境/台 是示例值，请按实际改；<br>
    4) 未计入：AdsPower 订阅、素材采购、封号补号、退款/拒付、税（员工工资/提成已计入）。
   `;
+
+  window.SNAP = {A,opened,s,g,fx,c,p,gmvNat,adGmv,gmv,shareRev,chanFee,netRev,
+    staffN,staffCostEach,staffPct,staffBonus,staffMonth,adb,adr,adMode,adProfit,
+    rent,util,ai,ipCost,pcDep,pcCost,pcCount,pcp,pclife,pcn,ipn,ipp,accp,buyAcc,
+    oneTime,fixed,costBase,startup,devm,warmd,startupCost,totalInvest,profit,
+    paybackAll,firstYear,firstYearROI,breakevenROI,invest,invShare,warnAd,
+    sensHtml: st, stamp: new Date().toISOString().slice(0,16).replace('T',' ')};
 }
 
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
@@ -276,6 +284,143 @@ calc();
   window.toggleTheme=function(){ th = (th==='dark') ? 'light' : 'dark'; try{localStorage.setItem('roi_theme',th);}catch(e){} applyTheme(); };
   applyFs(); applyTheme();
 })();
+</script>
+<script>
+function finDocHtml(){
+  var S=window.SNAP; if(!S) return '';
+  var f=function(x){return cny(x);};
+  var p2=function(x){return (x*100).toFixed(0)+'%';};
+  var invTxt=(S.invShare===null)?'待定':p2(S.invShare);
+  var invMonth=(S.invShare===null)?null:S.profit*S.invShare;
+  var now=new Date();
+  var ds=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  var sens=String(S.sensHtml||'').replace(/var\(--grn\)/g,'#15803d').replace(/var\(--red\)/g,'#b91c1c');
+  var modeTxt=(S.adMode==='net')
+    ? 'B 口径（到手）：投 1 元 → 到手 '+S.adr+' 元（已扣支付通道 '+p2(S.c)+'）'
+    : 'A 口径（充值 GMV）：投 1 元 → 充值 '+S.adr+' 元（支付通道费前）';
+  var adTxt=(S.adb>0) ? (S.warnAd ? '按当前口径投流亏损，需 ROI ≥ '+S.breakevenROI.toFixed(2) : '按当前口径投流盈利，净贡献 '+f(S.adProfit)) : '本期未设投流预算';
+  var css='\n  *{box-sizing:border-box}\n  body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#1b2230;background:#fff;margin:0;padding:24px 32px;line-height:1.65;font-size:13px}\n  .tb{position:sticky;top:0;background:#eef2ff;padding:8px 10px;border-bottom:1px solid #ddd;display:flex;gap:8px;align-items:center;margin:-24px -32px 18px}\n  .tb button{border:1px solid #7c3aed;background:#fff;color:#7c3aed;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-weight:600}\n  .tb span{color:#666;font-size:12px}\n  .kicker{color:#7c3aed;font-weight:700;letter-spacing:2px;font-size:12px}\n  h1{font-size:24px;margin:6px 0 4px}\n  .sub{color:#666;font-size:12px;margin-bottom:16px}\n  h2{font-size:16px;margin:22px 0 8px;border-left:4px solid #7c3aed;padding-left:8px}\n  table{width:100%;border-collapse:collapse;margin:8px 0 4px}\n  td,th{border:1px solid #cbd5e1;padding:5px 8px;font-size:12.5px}\n  th{background:#f1f5f9;text-align:left}\n  td.r{text-align:right;font-variant-numeric:tabular-nums}\n  .mut{color:#64748b}\n  ul{margin:4px 0 4px 18px;padding:0}\n  li{margin:2px 0}\n  .tagline{margin-top:22px;color:#94a3b8;font-size:11px}\n  @media print{body{padding:0} .tb{display:none} h2{page-break-after:avoid} table{page-break-inside:avoid}}';
+  var body=`
+<div class="kicker">融资说明 · 内部资料</div>
+<h1>Musegirl X 矩阵 + 投流 项目</h1>
+<div class="sub">AI 内容自建站 + X 账号矩阵引流 · 投资回报测算与融资方案 ｜ 数据日期 <b>${ds}</b></div>
+
+<h2>一、项目概述</h2>
+<table>
+<tr><th style="width:26%">项目</th><th>说明</th></tr>
+<tr><td>业务模式</td><td>自建 AI 内容站（Musegirl），用户站内充值消费；X（Twitter）账号矩阵发内容引流，配合付费投流放大</td></tr>
+<tr><td>收入归属</td><td>充值 100% 计入项目收入，仅扣支付通道费 <b>${p2(S.c)}</b></td></tr>
+<tr><td>账号规划</td><td>在营 X 账号 <b>${S.A}</b> 个（按存活率 ${p2(S.s)} 计，需累计开户 ${Math.ceil(S.opened)} 个）</td></tr>
+<tr><td>单号产出</td><td>单号月充值 $${S.g}（按 goaiav 后台 30 天实测代理值）</td></tr>
+<tr><td>月充值规模</td><td><b>${f(S.gmv)}</b>（自然流量 ${f(S.gmvNat)} + 投流 ${f(S.adGmv)}）</td></tr>
+</table>
+
+<h2>二、融资需求与资金用途</h2>
+<table>
+<tr><th>项目</th><th style="text-align:right">金额</th></tr>
+<tr><td>融资金额</td><td class="r"><b>${f(S.invest)}</b></td></tr>
+<tr><td>一次性启动：账号采购 ${Math.ceil(S.opened)} 个 × $${S.accp}</td><td class="r">${f(S.buyAcc)}</td></tr>
+<tr><td>一次性启动：电脑 ${S.pcCount} 台 × ¥${S.pcp}（每台 ${S.pcn} 个环境）</td><td class="r">${f(S.pcCost)}</td></tr>
+<tr><td>启动期烧钱 ${S.startup.toFixed(2)} 月（网站开发 ${S.devm} 月 + 养号打标 ${S.warmd} 天）</td><td class="r">${f(S.startupCost)}</td></tr>
+<tr><td><b>总投入（一次性 + 启动期）</b></td><td class="r"><b>${f(S.totalInvest)}</b></td></tr>
+<tr><td>扣除后剩余流动资金</td><td class="r">${f(S.invest - S.totalInvest)}</td></tr>
+</table>
+
+<h2>三、月度经营模型（稳态）</h2>
+<table>
+<tr><th>项目</th><th style="text-align:right">金额（元/月）</th></tr>
+<tr><td>月总充值 GMV</td><td class="r">${f(S.gmv)}</td></tr>
+<tr><td>　支付通道费 ${p2(S.c)}</td><td class="r">−${f(S.chanFee)}</td></tr>
+<tr><td><b>月实收</b></td><td class="r"><b>${f(S.netRev)}</b></td></tr>
+<tr><td>　IP 月费（${S.ipn} 号/IP）</td><td class="r">−${f(S.ipCost)}</td></tr>
+<tr><td>　电脑折旧（${S.pcCount} 台 ÷ ${S.pclife} 月）</td><td class="r">−${f(S.pcDep)}</td></tr>
+<tr><td>　房租</td><td class="r">−${f(S.rent)}</td></tr>
+<tr><td>　水电网</td><td class="r">−${f(S.util)}</td></tr>
+<tr><td>　DeepSeek（AI 内容与发帖）</td><td class="r">−${f(S.ai)}</td></tr>
+<tr><td>　员工 ${S.staffN} 人 × ¥${S.staffCostEach}（吃住+保底）</td><td class="r">−${f(S.staffMonth)}</td></tr>
+<tr><td>　员工提成 ${p2(S.staffPct)}（按月实收）</td><td class="r">−${f(S.staffBonus)}</td></tr>
+<tr><td>　投流月预算</td><td class="r">−${f(S.adb)}</td></tr>
+<tr><td><b>月净利</b></td><td class="r"><b>${f(S.profit)}</b></td></tr>
+<tr><td>月净利率（对月实收）</td><td class="r">${S.netRev>0 ? (S.profit/S.netRev*100).toFixed(1)+'%' : '—'}</td></tr>
+</table>
+
+<h2>四、回本与回报</h2>
+<table>
+<tr><td>一次性启动</td><td class="r">${f(S.oneTime)}</td></tr>
+<tr><td>启动期（0 收入）</td><td class="r">${S.startup.toFixed(2)} 个月，烧钱 ${f(S.startupCost)}</td></tr>
+<tr><td>总投入</td><td class="r">${f(S.totalInvest)}</td></tr>
+<tr><td>稳态月净利</td><td class="r">${f(S.profit)}</td></tr>
+<tr><td><b>回本周期（含启动期）</b></td><td class="r"><b>${isFinite(S.paybackAll) ? S.paybackAll.toFixed(2)+' 个月' : '—'}</b></td></tr>
+<tr><td>首年净利（扣启动期）</td><td class="r">${f(S.firstYear)}</td></tr>
+<tr><td>首年 ROI（对总投入）</td><td class="r">${p2(S.firstYearROI)}</td></tr>
+</table>
+
+<h2>五、投流方案</h2>
+<table>
+<tr><td>月投流预算</td><td class="r">${f(S.adb)}</td></tr>
+<tr><td>投流 ROI</td><td class="r">${modeTxt}</td></tr>
+<tr><td>保本 ROI</td><td class="r">≥ ${S.breakevenROI.toFixed(2)}</td></tr>
+<tr><td>投流月净贡献</td><td class="r">${f(S.adProfit)}</td></tr>
+<tr><td>结论</td><td class="r">${adTxt}</td></tr>
+</table>
+
+<h2>六、敏感性分析（存活率 × 单号月充值 → 月净利）</h2>
+<table>${sens}</table>
+<div class="mut" style="font-size:11px">注：按固定开户数（= 在营 ÷ 存活率）测算，未含投流。</div>
+
+<h2>七、资方权益</h2>
+<table>
+<tr><td>融资金额</td><td class="r">${f(S.invest)}</td></tr>
+<tr><td>资方占股</td><td class="r">${invTxt}</td></tr>
+<tr><td>资方月分红（月净利 × 占股）</td><td class="r">${invMonth===null ? '待定' : f(invMonth)}</td></tr>
+<tr><td>我方月留存</td><td class="r">${invMonth===null ? '待定' : f(S.profit-invMonth)}</td></tr>
+<tr><td>资方回本（融资额 ÷ 月分红）</td><td class="r">${invMonth===null ? '待定' : (invMonth>0 ? (S.invest/invMonth).toFixed(1)+' 个月' : '—')}</td></tr>
+</table>
+<div class="mut" style="font-size:11px">分润基数 = 月净利（已扣支付通道、房租水电、员工工资与提成、DeepSeek、电脑折旧、IP、投流）。</div>
+
+<h2>八、关键假设与待确认</h2>
+<ul>
+<li>支付通道费 ${p2(S.c)} 按充值总额扣；如有汇率 / 提现费另计。</li>
+<li>单号月充值 $${S.g} 暂按 goaiav 后台 30 天实测代理值，自有站上线后以实测替换。</li>
+<li>电脑 ¥${S.pcp}/台、${S.pclife} 个月折旧、每台 ${S.pcn} 个环境为规划值。</li>
+<li>存活率 ${p2(S.s)}、投流 ROI ${S.adr} 为规划假设。</li>
+<li>未计入：AdsPower 订阅、素材采购、封号补号、退款 / 拒付、税。</li>
+</ul>
+
+<h2>九、风险提示</h2>
+<ul>
+<li>账号存活率与平台风控存在不确定性；</li>
+<li>支付通道政策与费率可能变动；</li>
+<li>投流 ROI 随流量竞价波动；</li>
+<li>内容合规与地区法规风险需持续管理。</li>
+</ul>
+
+<div class="tagline">本文件由 Musegirl 投资回报测算面板自动生成 · 生成时间 ${S.stamp} · 数据随输入实时变化，重新导出即可</div>
+`;
+  var docScript='<script>'+
+    'function dlWord(){'+
+    'var cs=document.querySelector("style").outerHTML;'+
+    'var head=\'<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Musegirl 融资说明</title>\'+cs+\'</head><body>\';'+
+    'var html=head+document.getElementById("docbody").innerHTML+\'</body></html>\';'+
+    'var blob=new Blob(["\\ufeff",html],{type:"application/msword"});'+
+    'var a=document.createElement("a");a.href=URL.createObjectURL(blob);'+
+    'a.download="Musegirl_融资说明_"+new Date().toISOString().slice(0,10)+".doc";'+
+    'document.body.appendChild(a);a.click();'+
+    'setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);'+
+    '}'+
+    '<\/script>';
+  return '<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Musegirl 融资说明</title><style>'+css+'</style></head><body>'+
+    '<div class="tb"><button onclick="dlWord()">⬇ 下载 Word (.doc)</button><button onclick="window.print()">🖨 打印 / 存为 PDF</button><span>存 PDF：打印对话框里选「另存为 PDF」；Word 可直接编辑后发投资人</span></div>'+
+    '<div id="docbody">'+body+'</div>'+docScript+
+    '</body></html>';
+}
+window.makeDoc=function(){
+  if(!window.SNAP) return;
+  var w=window.open('','_blank');
+  if(!w){ alert('弹窗被浏览器拦截，请允许本站弹窗后重试'); return; }
+  w.document.write(finDocHtml());
+  w.document.close();
+};
 </script>
 </body>
 </html>
