@@ -156,7 +156,7 @@ function calc(){
   k += kpi('启动期（开发+养号）', startup.toFixed(2)+' 月');
   k += kpi('启动期烧钱（0 收入）', cny(startupCost));
   k += kpi('总投入（一次性+启动期）', cny(totalInvest));
-  k += kpi('回本（含启动期）', paybackAll===Infinity?'—':paybackAll.toFixed(1)+' 个月', paybackAll<12?'good':'bad');
+  k += kpi('回本（含启动期）', paybackAll===Infinity?'—':paybackAll.toFixed(2)+' 个月', paybackAll<12?'good':'bad');
   k += kpi('首年净利', cny(firstYear), firstYear>0?'good':'bad');
   k += kpi('首年 ROI（对总投入）', (firstYearROI*100).toFixed(0)+'%');
   if(invShare!==null){
@@ -189,7 +189,7 @@ function calc(){
   add('<b>月净利</b>', '<b class="'+(profit>0?'':'warn')+'">'+cny(profit)+'</b>');
   add('启动期 '+startup.toFixed(2)+' 月（网站开发 '+devm+' 月 + 养号 '+warmd+' 天）', '烧钱 '+cny(startupCost));
   add('<b>总投入（一次性+启动期烧钱）</b>', '<b>'+cny(totalInvest)+'</b>');
-  add('回本（含启动期 '+startup.toFixed(2)+' 月）', profit>0? paybackAll.toFixed(1)+' 个月':'—');
+  add('回本（含启动期 '+startup.toFixed(2)+' 月）', profit>0? paybackAll.toFixed(2)+' 个月':'—');
   add('首年净利（12 月扣启动期）', cny(firstYear));
   add('50万资金：总投入后余量', cny(invest - totalInvest));
   $('detail').innerHTML = `<tr><th>项目</th><th>金额</th></tr>`+rows;
