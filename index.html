@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Musegirl X 矩阵+投流 · 投资回报测算面板</title>
 <style>
-  :root{--bg:#0f1115;--card:#171b22;--bd:#2a2f3a;--fg:#e8eaf0;--mut:#8b93a3;--acc:#8b5cf6;--grn:#22c55e;--red:#ef4444;--amb:#f59e0b}
+  :root{--bg:#f5f6fa;--card:#ffffff;--bd:#d9dee7;--fg:#1b2230;--mut:#6b7280;--acc:#7c3aed;--grn:#16a34a;--red:#dc2626;--amb:#b45309;--in:#fbfcfe;--tag:#eceff5}
+  html[data-theme=dark]{--bg:#0f1115;--card:#171b22;--bd:#2a2f3a;--fg:#e8eaf0;--mut:#8b93a3;--acc:#8b5cf6;--grn:#22c55e;--red:#ef4444;--amb:#f59e0b;--in:#0c0f14;--tag:#232833}
   *{box-sizing:border-box}
   body{margin:0;padding:18px 16px 60px;background:var(--bg);color:var(--fg);font-family:-apple-system,"Microsoft YaHei",system-ui,sans-serif;line-height:1.5}
   h1{font-size:19px;margin:0 0 2px}
   .sub{color:var(--mut);font-size:12px;margin-bottom:14px}
-  .wrap{max-width:1180px;margin:0 auto}
+  .wrap{max-width:1180px;margin:0 auto;zoom:var(--fs,1)}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
   .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
   .box h2{font-size:13px;color:var(--mut);margin:0 0 8px;font-weight:600;letter-spacing:.4px}
-  label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:6px 0;color:#cfd4de}
+  label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin:6px 0;color:var(--fg)}
   label span.u{color:var(--mut);font-size:11px;margin-left:auto}
-  input{width:110px;background:#0c0f14;border:1px solid var(--bd);color:var(--fg);border-radius:7px;padding:5px 8px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+  input{width:110px;background:var(--in);border:1px solid var(--bd);color:var(--fg);border-radius:7px;padding:5px 8px;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
   input:focus{outline:1px solid var(--acc);border-color:var(--acc)}
-  input.blank{background:#141821;color:#ffd166}
+  input.blank{background:var(--in);color:var(--amb)}
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
   .kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
   .kpi b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;margin:2px 0}
@@ -26,16 +27,24 @@
   .kpi.big b{font-size:26px}
   .kpi.good b{color:var(--grn)} .kpi.bad b{color:var(--red)}
   table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-  th,td{padding:5px 8px;border-bottom:1px solid #232833;text-align:right;font-variant-numeric:tabular-nums}
-  th:first-child,td:first-child{text-align:left;color:#cfd4de}
+  th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right;font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left;color:var(--fg)}
   th{color:var(--mut);font-weight:500}
   .note{font-size:12px;color:var(--mut);line-height:1.7;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:14px}
   .warn{color:var(--amb)}
-  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:#232833;color:var(--mut);margin-left:6px}
+  .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--tag);color:var(--mut);margin-left:6px}
   h3{font-size:13px;color:var(--mut);margin:16px 0 4px;font-weight:600}
+  #ctrl{position:fixed;right:14px;top:12px;z-index:99;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+  #ctrl button{border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:8px;padding:3px 8px;font-size:12px;cursor:pointer;line-height:1.4}
+  #ctrl button:hover{border-color:var(--acc);color:var(--acc)}
+  #fsv{min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
+<div id="ctrl">
+  <button type="button" onclick="fsStep(-0.05)">A−</button><span id="fsv">100%</span><button type="button" onclick="fsStep(0.05)">A+</button>
+  <button type="button" id="tbtn" onclick="toggleTheme()">🌙 夜间</button>
+</div>
 <div class="wrap">
 <h1>Musegirl X 矩阵+投流 · 投资回报测算面板</h1>
 <div class="sub">改任何数字即时重算 · 默认值来自后台 30 天实测（2026-12-26）· 资方占股留空待填</div>
@@ -205,7 +214,7 @@ function calc(){
     for(const gg of gmvs){
       const rev2 = al2*gg*fx*p*(1-c);
       const nv = rev2*(1-staffPct) - cost2;
-      st+='<td style="color:'+(nv>0?'#22c55e':'#ef4444')+'">'+cny(nv)+'</td>';
+      st+='<td style="color:'+(nv>0?'var(--grn)':'var(--red)')+'">'+cny(nv)+'</td>';
     }
     st+='</tr>';
   }
@@ -235,6 +244,20 @@ function calc(){
 
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));
 calc();
+</script>
+<script>
+(function(){
+  var fs=1; try{fs=parseFloat(localStorage.getItem('roi_fs')||'1')||1;}catch(e){}
+  function applyFs(){ document.documentElement.style.setProperty('--fs', fs); var e=document.getElementById('fsv'); if(e) e.textContent=Math.round(fs*100)+'%'; }
+  window.fsStep=function(d){ fs=Math.min(1.5,Math.max(0.85,Math.round((fs+d)*100)/100)); try{localStorage.setItem('roi_fs',fs);}catch(e){} applyFs(); };
+  var th='light'; try{th=localStorage.getItem('roi_theme')||'light';}catch(e){}
+  function applyTheme(){
+    if(th==='dark') document.documentElement.setAttribute('data-theme','dark'); else document.documentElement.removeAttribute('data-theme');
+    var b=document.getElementById('tbtn'); if(b) b.textContent = th==='dark' ? '☀️ 白天' : '🌙 夜间';
+  }
+  window.toggleTheme=function(){ th = (th==='dark') ? 'light' : 'dark'; try{localStorage.setItem('roi_theme',th);}catch(e){} applyTheme(); };
+  applyFs(); applyTheme();
+})();
 </script>
 </body>
 </html>
