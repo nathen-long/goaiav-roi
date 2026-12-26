@@ -81,7 +81,7 @@
     <label>每人月成本 <input id="staffcost" value="2000"><span class="u">¥/月 吃住+保底</span></label>
     <label>员工提成 <input id="staffpct" value="10"><span class="u">% 月实收</span></label>
     <label>电脑承载 <input id="pcper" value="50"><span class="u">环境/台</span></label>
-    <label>电脑单价 <input id="pcprice" value="6000"><span class="u">¥/台</span></label>
+    <label>电脑单价 <input id="pcprice" value="3000"><span class="u">¥/台</span></label>
     <label>折旧年限 <input id="pclife" value="36"><span class="u">月</span></label>
   </div>
 
@@ -263,7 +263,7 @@ function calc(){
    <br><b>待确认（头寸）</b><br>
    1) 支付通道 20% 按充值总额扣（本表默认）；如果还有汇率/提现费另加；<br>
    2) 自建站的「单号月充值」还只能用 goaiav 的 $97.14 当代理值，自己站跑起来后换成实测；<br>
-   3) 电脑成本 ¥6000/台、36 个月折旧、50 环境/台 是示例值，请按实际改；<br>
+   3) 电脑 ¥'+pcp+'/台、'+pclife+' 个月折旧、每台 '+pcn+' 个环境 是示例值，请按实际改；<br>
    4) 未计入：AdsPower 订阅、素材采购、封号补号、退款/拒付、税（员工工资/提成已计入）。
   `;
 
