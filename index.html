@@ -56,7 +56,7 @@
 <div class="grid">
   <div class="box">
     <h2>一、资方</h2>
-    <label>投资额 <input id="invest" value="500000"><span class="u">¥</span></label>
+    <label>投资额（资方出资） <input id="invest" value="500000"><span class="u">¥</span></label>
     <label>资方占股 <input id="invshare" class="blank" placeholder="待定"><span class="u">%</span></label>
     <label>网站开发期 <input id="devm" value="1"><span class="u">月</span></label>
     <label>网站开发成本 <input id="devcost" value="200000"><span class="u">¥ 一次性</span></label>
@@ -138,12 +138,12 @@ function calc(){
   const buyAcc = opened*accp*fx;
   const pcCount = Math.ceil(A/pcn);
   const pcCost = pcCount*pcp;
-  const oneTime = buyAcc + pcCost + devCost;
+  const oneTime = buyAcc + pcCost;
   const ipCost = A/ipn*ipp*fx;
   const pcDep = pcCost/pclife;
   const fixed = rent+util+ai+server+staffMonth;
   const costBase = ipCost+pcDep+fixed;
-  const startupCost = costBase*startup;     // 启动期烧钱（0 收入期的 IP+折旧+房租+水电+AI）
+  const startupCost = devCost + costBase*startup;   // 启动期烧钱 = 网站开发 + 期间固定成本（8 收入 0 收入期）
   const totalInvest = oneTime + startupCost;
 
   const gmvNat = A*g*fx;         // ¥
@@ -168,7 +168,7 @@ function calc(){
   k += kpi('月实收（充值−通道）', cny(netRev), netRev>=0?'':'bad');
   k += kpi('月成本（含提成）', cny(costBase+adb+staffBonus));
   k += kpi('月净利', cny(profit), profit>0?'good':'bad');
-  k += kpi('一次性启动（买号+电脑+开发）', cny(oneTime));
+  k += kpi('一次性启动（买号+电脑）', cny(oneTime));
   k += kpi('电脑台数', pcCount+' 台');
   k += kpi('IP 数', Math.ceil(A/ipn)+' 个');
   k += kpi('启动期（开发+养号）', startup.toFixed(2)+' 月');
@@ -177,10 +177,12 @@ function calc(){
   k += kpi('回本（含启动期）', paybackAll===Infinity?'—':paybackAll.toFixed(2)+' 个月', paybackAll<12?'good':'bad');
   k += kpi('首年净利', cny(firstYear), firstYear>0?'good':'bad');
   k += kpi('首年 ROI（对总投入）', (firstYearROI*100).toFixed(0)+'%');
+  const gap = invest - totalInvest;
+  k += kpi(gap<0 ? '资金缺口（投资额 < 总投入）' : '投资额余量', cny(Math.abs(gap)), gap<0?'bad':'good');
   if(invShare!==null){
     const invMonth = profit*invShare;
     k += kpi('资方月分红 ('+(invShare*100)+'%)', cny(invMonth), invMonth>0?'good':'bad');
-    k += kpi('资方 50万 回本', invMonth>0? (invest/invMonth).toFixed(1)+' 个月':'—');
+    k += kpi('资方 '+Math.round(invest/10000)+'万 回本', invMonth>0? (invest/invMonth).toFixed(1)+' 个月':'—');
     k += kpi('我方月得 ('+(100-invShare*100).toFixed(0)+'%)', cny(profit*(1-invShare)));
   } else {
     k += kpi('资方占股', '待填', '');
@@ -191,7 +193,6 @@ function calc(){
   const add=(k,v,cls)=>{rows+=`<tr><td>${k}</td><td class="${cls||''}">${v}</td></tr>`;};
   add('开户数（在营÷存活率）', Math.ceil(opened)+' 个');
   add('买号一次性（$'+(accp)+'×'+Math.ceil(opened)+'）', cny(buyAcc));
-  add('网站开发（一次性，'+devm+' 个月）', cny(devCost));
   add('电脑台数（'+A+' 在营号 ÷ '+pcn+' 环境/台）', pcCount+' 台（¥'+pcp.toLocaleString('zh-CN')+'/台）');
   add('电脑（'+pcCount+' 台 × '+cny(pcp)+'，÷'+pclife+'月折旧）', cny(pcCost)+' / 月摊 '+cny(pcDep));
   add('IP 数（'+A+' 在营号 ÷ '+ipn+' 号/IP）', Math.ceil(A/ipn)+' 个（$'+ipp+'/月 每个）');
@@ -215,6 +216,8 @@ function calc(){
     add('　资方分红', '占股% 待填（基数 = 上面月净利）');
   }
   add('启动期 '+startup.toFixed(2)+' 月（网站开发 '+devm+' 月 + 养号 '+warmd+' 天）', '烧钱 '+cny(startupCost));
+  add('　其中：网站开发', cny(devCost));
+  add('　其中：启动期固定成本（IP/折旧/房租/水电/服务器/AI/工资）', cny(costBase*startup));
   add('<b>总投入（一次性+启动期烧钱）</b>', '<b>'+cny(totalInvest)+'</b>');
   add('回本（含启动期 '+startup.toFixed(2)+' 月）', profit>0? paybackAll.toFixed(2)+' 个月':'—');
   add('首年净利（12 月扣启动期）', cny(firstYear));
@@ -252,8 +255,8 @@ function calc(){
    · 月成本 = IP + 电脑折旧 + 房租 + 水电网 + DeepSeek + 员工 ${staffN}×${staffCostEach} + 员工提成 + 投流<br>
    · 月净利 = 月实收 − 月成本　｜　回本 = 启动期 + 总投入 ÷ 月净利<br>
    · 资方分润 = 月净利 × 资方占股%（先扣完支付通道 20% 和全部月均成本再分，不是按充值总额分）<br>
-   · 启动期 = 网站开发 ${devm} 月 + 养号打标签 ${warmd} 天（= ${startup.toFixed(2)} 月，默认串行相加；若可并行则取 max，改输入即可）；启动期 0 收入，仍烧 IP+房租水电+AI = ${cny(startupCost)}<br>
-   · 总投入 = 一次性启动（买号 + 电脑 + 网站开发 ${cny(devCost)}）＋ 启动期烧钱<br>
+   · 启动期 = 网站开发 ${devm} 月 + 养号打标签 ${warmd} 天（= ${startup.toFixed(2)} 月，默认串行相加；若可并行则取 max，改输入即可）；启动期 0 收入，烧钱 = 网站开发 ${cny(devCost)} + 期间固定成本 ${cny(costBase*startup)} = ${cny(startupCost)}<br>
+   · 总投入 = 一次性启动（买号 + 电脑）＋ 启动期烧钱（含网站开发 ${cny(devCost)} + 期间固定成本 ${cny(costBase*startup)}）<br>
    <br><b class="warn">投流红线：</b> 当前口径 = ${modeTxt}；ROI = ${adr}；投流<b>保本 ROI 需 ≥ ${breakevenROI.toFixed(2)}</b>。
    ${adb>0? (warnAd? '<b class="warn">按此口径投流是亏的：投 1 元只回收 '+(adr/breakevenROI).toFixed(2)+' 元</b>' : '按此口径投流盈利：投 1 元回收 '+(adr/breakevenROI).toFixed(2)+' 元') : '（未设投流预算）'}<br>
    ${adMode==='gmv' ? '1:1.5 举例：投 1 元 → 充值 1.5 元 → 扣通道 20% → 到手 1.2 元（净赚 0.2 元，+20%）。保本只要 ROI ≥ '+breakevenROI.toFixed(2)+'。<br>' : ''}
@@ -362,6 +365,8 @@ function finDocHtml(){
 <table>
 <tr><td>一次性启动</td><td class="r">${f(S.oneTime)}</td></tr>
 <tr><td>启动期（0 收入）</td><td class="r">${S.startup.toFixed(2)} 个月，烧钱 ${f(S.startupCost)}</td></tr>
+<tr><td>　其中：网站开发（${S.devm} 月）</td><td class="r">${f(S.devCost)}</td></tr>
+<tr><td>　其中：启动期固定成本</td><td class="r">${f(S.startupCost - S.devCost)}</td></tr>
 <tr><td>总投入</td><td class="r">${f(S.totalInvest)}</td></tr>
 <tr><td>稳态月净利</td><td class="r">${f(S.profit)}</td></tr>
 <tr><td><b>回本周期（含启动期）</b></td><td class="r"><b>${isFinite(S.paybackAll) ? S.paybackAll.toFixed(2)+' 个月' : '—'}</b></td></tr>
