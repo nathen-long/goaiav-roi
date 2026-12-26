@@ -90,7 +90,7 @@
     <label>账号单价 <input id="accprice" value="10"><span class="u">$/一次性</span></label>
     <label>IP 单价 <input id="ipprice" value="5.4"><span class="u">$/月</span></label>
     <label>IP 共用 <input id="ippers" value="2"><span class="u">号/IP</span></label>
-    <label>汇率 <input id="fx" value="7.2"><span class="u">¥/$</span></label>
+    <label>汇率 <input id="fx" value="6.8"><span class="u">¥/$</span></label>
     <label>投流月预算 <input id="adbudget" value="0"><span class="u">¥/月</span></label>
     <label>投流 ROI <input id="adroi" value="2.5"><span class="u">投1→X</span></label>
     <label style="display:block">投流 ROI 口径
@@ -120,7 +120,7 @@ const cny=x=>'¥'+Math.round(x).toLocaleString('zh-CN');
 const usd=x=>'$'+Math.round(x).toLocaleString('en-US');
 
 function calc(){
-  const fx=n('fx',7.2), A=n('alive'), s=n('surv',30)/100, g=n('gmv'), p=1, c=n('chan',20)/100;   // 自有站：无平台分成（p=1），只扣支付通道
+  const fx=n('fx',6.8), A=n('alive'), s=n('surv',30)/100, g=n('gmv'), p=1, c=n('chan',20)/100;   // 自有站：无平台分成（p=1），只扣支付通道
   const accp=n('accprice',10), ipp=n('ipprice',5.4), ipn=Math.max(1,n('ippers',2));
   const pcp=n('pcprice'), pcn=Math.max(1,n('pcper',50)), pclife=Math.max(1,n('pclife',36));
   const rent=n('rent'), util=n('util'), ai=n('ai'), server=n('server',8640);
